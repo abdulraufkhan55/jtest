@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentFlow - Enterprise Recruitment Portal</title>
+    
+    <!-- CSS and Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./assets/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind Config for Theme Accents -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            950: '#1e1b4b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+    
+    <!-- Top Toast Notification System -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Application Modal -->
+    <div id="apply-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 modal-overlay">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl p-8 border border-slate-200 dark:border-slate-800 transform scale-95 transition-all duration-300">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-2xl font-black text-brand-600 dark:text-brand-400 font-display">Apply for Position</h3>
+                    <p id="apply-job-title" class="text-slate-400 text-sm mt-1">Role Title</p>
+                </div>
+                <button onclick="closeModal('apply-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="apply-job-form" onsubmit="handleApplySubmit(event)" class="space-y-4">
+                <input type="hidden" id="apply-job-id">
+                
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+                    <input type="text" id="apply-full-name" required placeholder="Alex Rivera" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                    <input type="email" id="apply-email" required placeholder="alex@example.com" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Expected Salary ($)</label>
+                        <input type="number" id="apply-expected-salary" required placeholder="120000" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Notice Period (Days)</label>
+                        <input type="number" id="apply-notice-period" required placeholder="30" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Upload Resume</label>
+                    <div class="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center relative hover:border-brand-500 transition cursor-pointer bg-slate-50 dark:bg-slate-800/30">
+                        <input type="file" id="resume-upload-input" onchange="updateUploadLabel(this)" class="absolute inset-0 opacity-0 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up text-brand-500 text-2xl mb-2"></i>
+                        <p id="resume-upload-text" class="text-xs text-slate-400 font-medium">Click to select PDF or DOCX (Max 10MB)</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Cover Letter Summary</label>
+                    <textarea id="apply-cover-letter" rows="3" placeholder="Briefly introduce yourself..." class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('apply-modal')" class="px-5 py-3 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+                    <button type="submit" class="px-5 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold btn-glow">Submit Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Shell Header -->
+    <header class="sticky top-0 bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/85 z-40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 text-white flex items-center justify-center font-black text-lg shadow-lg shadow-brand-500/20 font-display">TF</div>
+                <div>
+                    <div class="font-black text-brand-600 dark:text-brand-400 tracking-tight text-lg leading-none font-display">TalentFlow</div>
+                    <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold mt-1">Recruitment Hub</div>
+                </div>
+            </div>
+            
+            <!-- Unified Dynamic Navigation bar -->
+            <nav id="main-navigation" class="flex gap-1 flex-wrap items-center">
+                <!-- Standard Navigation (Will be filtered dynamically by user role in JS) -->
+                <button id="nav-btn-home" onclick="showPage('home')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition">Home</button>
+                <button id="nav-btn-jobs" onclick="showPage('jobs')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition">Explore Jobs</button>
+                
+                <!-- Candidate Links -->
+                <button id="nav-btn-candidate" onclick="showPage('candidate-dashboard')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden">Dashboard</button>
+                
+                <!-- HR Links -->
+                <button id="nav-btn-hr" onclick="showPage('hr-dashboard')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden font-display">Analytics</button>
+                <button id="nav-btn-hr-jobs" onclick="showPage('job-management')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden">Vacancies</button>
+                <button id="nav-btn-hr-applicants" onclick="showPage('applicant-management')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden">Applicants</button>
+                <button id="nav-btn-hr-interviews" onclick="showPage('interview-scheduling')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden font-display">Interviews</button>
+                <button id="nav-btn-hr-audit" onclick="showPage('audit-log')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden">Audit Log</button>
+
+                <!-- Profile Link -->
+                <button id="nav-btn-profile" onclick="showPage('profile')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition hidden">My Profile</button>
+                
+                <!-- Auth Toggle -->
+                <button id="nav-btn-login" onclick="showPage('auth-login')" class="nav-pill px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 rounded-lg hover:text-slate-900 dark:hover:text-white transition">Sign In</button>
+                <button id="nav-btn-logout" onclick="handleLogout()" class="nav-pill px-4 py-2 text-xs font-bold text-red-500 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition hidden">Sign Out</button>
+            </nav>
+
+            <!-- Quick Actions Header -->
+            <div class="flex items-center gap-3">
+                <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition" title="Toggle Theme">
+                    <i id="theme-toggle-icon" class="fa-regular fa-moon"></i>
+                </button>
+                <button id="header-btn-notifications" onclick="showPage('notifications')" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition relative hidden" title="Notifications">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-500 rounded-full animate-ping"></span>
+                </button>
+                <span id="header-user-name" class="text-xs font-extrabold bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200/50 dark:border-slate-700/50 hidden">Guest</span>
+                <button id="header-btn-logout" onclick="handleLogout()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-600 dark:text-slate-300 hover:text-red-500 dark:hover:text-red-400 flex items-center justify-center transition hidden" title="Sign Out">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Panel -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- SECTION: Home / Landing Screen -->
+        <section id="page-home" class="view-panel space-y-12">
+            <!-- Hero Jumbotron banner -->
+            <div class="hero-gradient text-white rounded-3xl p-12 md:p-16 flex flex-col md:flex-row items-center justify-between gap-10 shadow-2xl shadow-indigo-900/10">
+                <div class="space-y-6 max-w-2xl">
+                    <span class="px-3.5 py-1.5 bg-white/10 backdrop-blur-md rounded-full text-xs font-black uppercase tracking-wider text-brand-200 border border-white/10">Enterprise Suite</span>
+                    <h1 class="text-4xl md:text-5xl font-black font-display leading-tight">Empowering Talent Pipelines Effortlessly.</h1>
+                    <p class="text-brand-100 text-sm md:text-md leading-relaxed">
+                        TalentFlow converges recruitment analytics, screening procedures, automated scheduling, and profile matching into a single database-backed engine.
+                    </p>
+                    <!-- Hero Search -->
+                    <div class="flex flex-col sm:flex-row gap-3 max-w-xl bg-white/10 backdrop-blur-md p-2 rounded-2xl border border-white/10 shadow-lg">
+                        <div class="flex-1 flex items-center gap-2 px-3 py-1 bg-white rounded-xl dark:bg-slate-900">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
+                            <input type="text" id="hero-search-query" placeholder="Job title, skill, or keyword..." class="w-full text-xs bg-transparent border-none text-slate-800 dark:text-white focus:outline-none placeholder-slate-400 py-2">
+                        </div>
+                        <button onclick="performHeroSearch()" class="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-bold text-xs transition btn-glow">Search Jobs</button>
+                    </div>
+                </div>
+                <!-- Visual Icon placeholder -->
+                <div class="w-48 h-48 md:w-64 md:h-64 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-sm relative hidden md:flex">
+                    <div class="absolute inset-0 flex items-center justify-center opacity-30">
+                        <i class="fa-solid fa-network-wired text-8xl text-indigo-200"></i>
+                    </div>
+                    <div class="w-24 h-24 rounded-2xl bg-brand-500 text-white flex items-center justify-center text-4xl shadow-xl shadow-brand-500/40 transform rotate-12 animate-pulse"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                </div>
+            </div>
+
+            <!-- Featured Job Openings -->
+            <div class="space-y-6">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight">Vetted Open Positions</h2>
+                        <p class="text-xs text-slate-400 mt-1">Directly integrated into hiring managers workflows</p>
+                    </div>
+                    <button onclick="showPage('jobs')" class="text-xs font-bold text-brand-500 hover:text-brand-600 flex items-center gap-1.5 transition">View All Jobs <i class="fa-solid fa-arrow-right-long"></i></button>
+                </div>
+                <!-- Jobs Grid -->
+                <div class="grid md:grid-cols-3 gap-6" id="home-featured-jobs-grid">
+                    <!-- Loaded dynamically via js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Explore Board -->
+        <section id="page-jobs" class="view-panel hidden space-y-6">
+            <div>
+                <h2 class="text-3xl font-black font-display tracking-tight">Vetted Vacancies</h2>
+                <p class="text-xs text-slate-400 mt-1"><span id="filtered-jobs-count" class="font-extrabold text-brand-500">0</span> active opportunities matched</p>
+            </div>
+            
+            <div class="grid lg:grid-cols-4 gap-8">
+                <!-- Filters Sidebar -->
+                <aside class="glass-panel rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-6 h-fit">
+                    <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
+                        <h3 class="font-black text-sm tracking-tight"><i class="fa-solid fa-sliders mr-2 text-brand-500"></i>Filter Setup</h3>
+                        <button onclick="resetFilters()" class="text-[10px] font-black uppercase text-red-500 hover:text-red-600 transition">Reset</button>
+                    </div>
+                    
+                    <!-- Search Field -->
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Keyword Search</label>
+                        <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 px-3 py-2.5 rounded-xl">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                            <input id="jobs-search-input" oninput="runFilters()" type="text" placeholder="Title, tag, tech..." class="w-full text-xs bg-transparent border-none focus:outline-none placeholder-slate-400">
+                        </div>
+                    </div>
+
+                    <!-- Department -->
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Department</label>
+                        <select id="filter-dept" onchange="runFilters()" class="w-full bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                            <option value="all">All Departments</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Product Management">Platform Management</option>
+                            <option value="Design">Product Design</option>
+                        </select>
+                    </div>
+
+                    <!-- Location Mode -->
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Work Mode</label>
+                        <select id="filter-location" onchange="runFilters()" class="w-full bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                            <option value="all">All Modes</option>
+                            <option value="Remote">Remote</option>
+                            <option value="Hybrid">Hybrid</option>
+                            <option value="On-site">On-site</option>
+                        </select>
+                    </div>
+
+                    <!-- Experience Level -->
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Experience Band</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2.5 text-xs font-medium cursor-pointer"><input class="filter-exp rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500" type="checkbox" checked value="Entry" onchange="runFilters()"> Entry Level</label>
+                            <label class="flex items-center gap-2.5 text-xs font-medium cursor-pointer"><input class="filter-exp rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500" type="checkbox" checked value="Mid" onchange="runFilters()"> Mid Level</label>
+                            <label class="flex items-center gap-2.5 text-xs font-medium cursor-pointer"><input class="filter-exp rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500" type="checkbox" checked value="Senior" onchange="runFilters()"> Senior Specialist</label>
+                        </div>
+                    </div>
+
+                    <!-- Salary Slider -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <span>Minimum Salary</span>
+                            <span id="salary-val-badge" class="font-extrabold text-brand-500 bg-brand-50 dark:bg-brand-950/40 px-2 py-0.5 rounded">$50,000</span>
+                        </div>
+                        <input id="filter-salary" type="range" min="50000" max="150000" step="5000" value="50000" oninput="updateSalaryLabel(this.value); runFilters()" class="w-full">
+                    </div>
+                </aside>
+
+                <!-- Jobs Listing -->
+                <div class="lg:col-span-3 space-y-4" id="jobs-list-container">
+                    <!-- Loaded dynamically via js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Job details -->
+        <section id="page-job-details" class="view-panel hidden">
+            <div id="job-detail-card-container" class="glass-panel rounded-3xl p-8 md:p-12 border border-slate-200 dark:border-slate-800 space-y-8">
+                <!-- Loaded dynamically via js -->
+            </div>
+        </section>
+
+        <!-- SECTION: Authenticate/Login -->
+        <section id="page-auth-login" class="view-panel hidden">
+            <div class="max-w-md mx-auto glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-8 shadow-2xl relative">
+                <div class="text-center space-y-2">
+                    <h2 class="text-3xl font-black font-display tracking-tight text-brand-600 dark:text-brand-400">Portal Credentials</h2>
+                    <p class="text-xs text-slate-400">Access your talent dashboard workflow</p>
+                </div>
+
+                <!-- Tabs switch -->
+                <div class="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+                    <button id="auth-tab-btn-login" onclick="toggleAuthTab('login')" class="flex-1 py-2 rounded-lg font-black text-xs transition duration-300">Sign In</button>
+                    <button id="auth-tab-btn-register" onclick="toggleAuthTab('register')" class="flex-1 py-2 rounded-lg font-black text-xs transition duration-300">Register</button>
+                </div>
+
+                <!-- Login form -->
+                <form id="auth-login-form" onsubmit="handleAuthLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Select Persona User</label>
+                        <select id="login-persona" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                            <option value="candidate">Alex Rivera (Candidate)</option>
+                            <option value="hr">Sarah Jenkins (HR Recruiter)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                        <input id="login-email" type="email" placeholder="alex.rivera@example.com" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+                        <input id="login-password" type="password" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition btn-glow">Verify credentials</button>
+                </form>
+
+                <!-- Registration form -->
+                <form id="auth-register-form" onsubmit="handleAuthRegisterSubmit(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+                        <input id="register-full-name" type="text" placeholder="John Doe" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                        <input id="register-email" type="email" placeholder="john.doe@example.com" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Password</span>
+                            <span id="password-strength-badge" class="text-[10px] font-bold text-red-500 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded">Weak</span>
+                        </div>
+                        <input id="reg-password" oninput="checkPasswordStrength(this.value)" type="password" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition btn-glow">Initialize fast-track account</button>
+                </form>
+
+                <!-- OTP Screen -->
+                <div id="auth-otp-screen" class="hidden text-center space-y-6">
+                    <div class="space-y-1">
+                        <h4 class="font-extrabold text-md">Enter Verification OTP</h4>
+                        <p class="text-[11px] text-slate-400">We sent a 4-digit code to your email. Check inbox.</p>
+                    </div>
+                    <div class="flex justify-center gap-3">
+                        <input maxlength="1" class="otp-input w-12 h-12 text-center border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-xl text-lg font-black focus:outline-none focus:border-brand-500">
+                        <input maxlength="1" class="otp-input w-12 h-12 text-center border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-xl text-lg font-black focus:outline-none focus:border-brand-500">
+                        <input maxlength="1" class="otp-input w-12 h-12 text-center border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-xl text-lg font-black focus:outline-none focus:border-brand-500">
+                        <input maxlength="1" class="otp-input w-12 h-12 text-center border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-xl text-lg font-black focus:outline-none focus:border-brand-500">
+                    </div>
+                    <button onclick="confirmOTP()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition btn-glow">Confirm OTP</button>
+                </div>
+
+                <!-- Registration Success Screen -->
+                <div id="auth-success-screen" class="hidden text-center space-y-4 py-6">
+                    <div class="text-emerald-500 text-6xl drop-shadow-lg"><i class="fa-solid fa-circle-check"></i></div>
+                    <h3 class="text-2xl font-black font-display tracking-tight text-emerald-500">Account Verified</h3>
+                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Your verification checklist has passed. Accessing candidate board...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Candidate dashboard -->
+        <section id="page-candidate-dashboard" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-5 gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight">Candidate Workspace</h2>
+                        <p class="text-xs text-slate-400 mt-1">Review active matches, status changes, and recommendations</p>
+                    </div>
+                    <button onclick="showPage('profile')" class="px-4 py-2 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold rounded-xl transition"><i class="fa-solid fa-user-pen mr-2 text-brand-500"></i>Modify Profile</button>
+                </div>
+
+                <!-- Dashboard Cards Grid -->
+                <div class="grid md:grid-cols-3 gap-6">
+                    <!-- Progress Card -->
+                    <div class="p-6 bg-slate-50 dark:bg-slate-900 rounded-2xl space-y-3 border border-slate-100 dark:border-slate-800">
+                        <div class="flex justify-between items-center text-slate-400 text-xs font-bold">
+                            <span>ATS PROFILE SCORE</span>
+                            <i class="fa-solid fa-chart-line text-brand-500 text-sm"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-3xl font-black tracking-tight text-brand-500">85%</span>
+                            <span class="text-[10px] text-emerald-500 font-bold"><i class="fa-solid fa-circle-arrow-up mr-0.5"></i> Vetted</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Complete headline and details to unlock premium corporate roles.</p>
+                    </div>
+
+                    <!-- Recommended openings container -->
+                    <div class="md:col-span-2 space-y-4">
+                        <h3 class="font-black text-sm tracking-tight text-slate-400 uppercase">Recommended Vacancies For You</h3>
+                        <div class="grid sm:grid-cols-2 gap-4" id="candidate-recommended-jobs">
+                            <!-- Loaded dynamically via js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: HR dashboard analytics -->
+        <section id="page-hr-dashboard" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-8">
+                <!-- Header -->
+                <div class="flex justify-between items-end border-b border-slate-100 dark:border-slate-800 pb-5">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight text-brand-600 dark:text-brand-400">Recruiter Dashboard</h2>
+                        <p class="text-xs text-slate-400 mt-1">Real-time pipeline monitoring and funnel analytics</p>
+                    </div>
+                </div>
+
+                <!-- HR Action Cards -->
+                <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6">
+                    <div onclick="showPage('job-management')" class="p-5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-brand-500 transition cursor-pointer space-y-2 card-lift">
+                        <i class="fa-solid fa-briefcase text-brand-500 text-lg"></i>
+                        <h4 class="font-black text-sm">Vacancies</h4>
+                        <p class="text-[10px] text-slate-400">Publish and manage job positions</p>
+                    </div>
+                    <div onclick="showPage('applicant-management')" class="p-5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-brand-500 transition cursor-pointer space-y-2 card-lift">
+                        <i class="fa-solid fa-users-viewfinder text-brand-500 text-lg"></i>
+                        <h4 class="font-black text-sm font-display">Applicants</h4>
+                        <p class="text-[10px] text-slate-400">Vetting table and screening rubric</p>
+                    </div>
+                    <div onclick="showPage('interview-scheduling')" class="p-5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-brand-500 transition cursor-pointer space-y-2 card-lift">
+                        <i class="fa-solid fa-calendar-days text-brand-500 text-lg"></i>
+                        <h4 class="font-black text-sm">Scheduler</h4>
+                        <p class="text-[10px] text-slate-400">Book interview times and dates</p>
+                    </div>
+                    <div onclick="showPage('audit-log')" class="p-5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-brand-500 transition cursor-pointer space-y-2 card-lift">
+                        <i class="fa-solid fa-clock-rotate-left text-brand-500 text-lg"></i>
+                        <h4 class="font-black text-sm">Audit Log</h4>
+                        <p class="text-[10px] text-slate-400">Vanguard portal access logs</p>
+                    </div>
+                </div>
+
+                <!-- Funnel analytics chart -->
+                <div class="space-y-4">
+                    <h3 class="font-black text-sm tracking-tight text-slate-400 uppercase">Recruitment Funnel Conversion</h3>
+                    <div class="h-80 w-full bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 relative">
+                        <canvas id="hrFunnelChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Profile details editing -->
+        <section id="page-profile" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-8">
+                <!-- Header -->
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-5">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight">Candidate Profile Settings</h2>
+                        <p class="text-xs text-slate-400 mt-1">Configure profile data for automated screening matching</p>
+                    </div>
+                    <button onclick="saveProfile()" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition btn-glow"><i class="fa-solid fa-floppy-disk mr-2"></i>Save Changes</button>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+                        <input id="prof-name" type="text" placeholder="Alex Rivera" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Professional Headline</label>
+                        <input id="prof-headline" type="text" placeholder="Senior Frontend Architect" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                        <input id="prof-email" type="email" placeholder="alex@example.com" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Location Label</label>
+                        <input id="prof-location" type="text" placeholder="Madrid, Spain" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <!-- Skills section -->
+                <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-black text-sm tracking-tight mb-1">Acquired Developer Skills</h3>
+                        <p class="text-[11px] text-slate-400">Add key terms used by the ATS matching algorithm</p>
+                    </div>
+                    
+                    <div id="profile-skills-holder" class="flex flex-wrap gap-2 py-2">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+
+                    <div class="flex gap-2 max-w-sm">
+                        <input id="new-skill-input" type="text" placeholder="e.g. Docker, TypeScript" class="flex-1 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                        <button onclick="addSkill()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition">Add Skill</button>
+                    </div>
+                </div>
+
+                <!-- Work Experience Section -->
+                <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-black text-sm tracking-tight mb-1">Work Experience</h3>
+                        <p class="text-[11px] text-slate-400">Manage your employment history</p>
+                    </div>
+                    <div id="profile-experience-list" class="space-y-2">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3 max-w-2xl">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input id="exp-company" type="text" placeholder="Company Name" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="exp-designation" type="text" placeholder="Designation" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="exp-location" type="text" placeholder="Location (e.g. Madrid, Spain)" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="exp-department" type="text" placeholder="Department" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                        <button type="button" onclick="addExperienceToList()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition">Add Experience</button>
+                    </div>
+                </div>
+
+                <!-- Education Section -->
+                <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-black text-sm tracking-tight mb-1">Education Background</h3>
+                        <p class="text-[11px] text-slate-400">Manage your academic credentials</p>
+                    </div>
+                    <div id="profile-education-list" class="space-y-2">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3 max-w-2xl">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input id="edu-university" type="text" placeholder="University Name" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="edu-course" type="text" placeholder="Course / Degree" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="edu-location" type="text" placeholder="Location" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <input id="edu-year" type="text" placeholder="Graduation Year (e.g. 2019)" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                        <button type="button" onclick="addEducationToList()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition">Add Education</button>
+                    </div>
+                </div>
+
+                <!-- Certificates Section -->
+                <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-black text-sm tracking-tight mb-1">Certifications</h3>
+                        <p class="text-[11px] text-slate-400">Manage your verified certifications</p>
+                    </div>
+                    <div id="profile-certificate-list" class="space-y-2">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3 max-w-2xl">
+                        <div class="grid grid-cols-3 gap-3">
+                            <input id="cert-name" type="text" placeholder="Certificate Name" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500 col-span-1">
+                            <input id="cert-org" type="text" placeholder="Issuing Organization" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500 col-span-1">
+                            <input id="cert-date" type="text" placeholder="Issue Date (e.g. 2024)" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500 col-span-1">
+                        </div>
+                        <button type="button" onclick="addCertificateToList()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition">Add Certificate</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Candidate Evaluation & CV Preview -->
+        <section id="page-evaluation" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 md:p-12 border border-slate-200 dark:border-slate-800 space-y-8">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-5 gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-brand-500/10 text-brand-500 rounded-full flex items-center justify-center text-xl font-bold"><i class="fa-solid fa-file-invoice"></i></div>
+                        <div>
+                            <h2 id="cv-name" class="text-2xl font-black font-display tracking-tight text-brand-600 dark:text-brand-400">Alex Rivera</h2>
+                            <p id="cv-title" class="text-xs text-slate-400 mt-1 uppercase tracking-widest font-extrabold">Senior Front-End Architect</p>
+                        </div>
+                    </div>
+                    <button onclick="showPage('applicant-management')" class="px-4 py-2 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold rounded-xl transition"><i class="fa-solid fa-arrow-left mr-2"></i>Back to Applicants</button>
+                </div>
+
+                <!-- Grid Details -->
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Left: Document Review Mock -->
+                    <div class="md:col-span-2 space-y-6">
+                        <div class="p-6 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl space-y-4">
+                            <h3 class="font-black text-sm tracking-tight border-b pb-2 mb-2 uppercase text-slate-400"><i class="fa-regular fa-file-pdf mr-2 text-red-500"></i>Submitted Document Data</h3>
+                            <div class="space-y-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                                <div>
+                                    <h4 class="font-black text-slate-800 dark:text-slate-200">Cover Letter Summary:</h4>
+                                    <p class="mt-1 bg-white dark:bg-slate-950 p-4 rounded-xl border border-slate-200/50 dark:border-slate-800/80 italic">"Highly motivated engineering lead. Championing unified design structures and modular React architectures across enterprise systems. Seeking a platform engineering lead role."</p>
+                                </div>
+                                
+                                <div>
+                                    <h4 class="font-black text-slate-800 dark:text-slate-200">Extracted CV Chronology:</h4>
+                                    <div class="mt-2 border-l-2 border-brand-500 pl-4 space-y-3">
+                                        <div>
+                                            <div class="font-bold text-slate-800 dark:text-white">Principal Engineer, RETOOL</div>
+                                            <div class="text-[10px] text-slate-400">2023 - Present</div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-slate-800 dark:text-white">Senior UI Architect, SPOTIFY</div>
+                                            <div class="text-[10px] text-slate-400">2020 - 2023</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Assessment scorecard -->
+                    <div class="p-6 bg-slate-100 dark:bg-slate-900 rounded-2xl space-y-5 border border-slate-200/30 dark:border-slate-800">
+                        <h4 class="font-black text-xs uppercase tracking-wider text-slate-400">ATS Assessment Panel</h4>
+                        
+                        <div class="space-y-4 text-xs">
+                            <div class="space-y-1">
+                                <div class="flex justify-between font-bold">
+                                    <span>Core Competency Match</span>
+                                    <span class="text-brand-500 font-extrabold">95%</span>
+                                </div>
+                                <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-brand-500 h-full rounded-full" style="width: 95%"></div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="flex justify-between font-bold">
+                                    <span>Experience Fit</span>
+                                    <span class="text-brand-500 font-extrabold">85%</span>
+                                </div>
+                                <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-brand-500 h-full rounded-full" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Recruiter Verdict</label>
+                            <select class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none">
+                                <option value="Shortlisted">Shortlisted</option>
+                                <option value="Interview Scheduled">Schedule Interview</option>
+                                <option value="Declined">Decline Candidate</option>
+                            </select>
+                            
+                            <button onclick="showToast('Candidate successfully verified!'); showPage('applicant-management');" class="w-full py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl transition btn-glow">Submit Evaluation Verdict</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: HR Vacancies Board -->
+        <section id="page-job-management" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-5 border-b border-slate-100 dark:border-slate-800 gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight">Active Corporate Vacancies</h2>
+                        <p class="text-xs text-slate-400 mt-1">Manage corporate postings published to candidates</p>
+                    </div>
+                    <button onclick="openNewVacancyForm()" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition btn-glow"><i class="fa-solid fa-circle-plus mr-2"></i>Create New Vacancy</button>
+                </div>
+
+                <!-- Create Vacancy Form Panel -->
+                <div id="new-vacancy-panel" class="hidden bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+                    <h3 class="text-md font-black tracking-tight text-brand-600 dark:text-brand-400 uppercase">Create Job Role</h3>
+                    
+                    <form onsubmit="handleCreateVacancy(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Job Title</label>
+                            <input id="vac-title" type="text" required placeholder="Design System Lead" class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+                        
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Department</label>
+                                <select id="vac-dept" class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none">
+                                    <option value="Engineering">Engineering</option>
+                                    <option value="Design">Design</option>
+                                    <option value="Product Management">Product Management</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Location Mode</label>
+                                <select id="vac-loc" class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none">
+                                    <option value="Remote">Remote</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                    <option value="On-site">On-site</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Yearly Salary ($)</label>
+                                <input id="vac-salary" type="number" required value="110000" class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Detailed Description</label>
+                            <textarea id="vac-desc" required rows="4" placeholder="Brief job parameters..." class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button type="button" onclick="openNewVacancyForm()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition btn-glow">Launch Open Role</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Vacancies List -->
+                <div class="space-y-4 mt-6">
+                    <!-- Loaded dynamically via js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Screen candidates table -->
+        <section id="page-applicant-management" class="view-panel hidden">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6 overflow-hidden">
+                <div>
+                    <h2 class="text-2xl font-black font-display tracking-tight">Candidate Screening Portal</h2>
+                    <p class="text-xs text-slate-400 mt-1">Review candidate applications and check computed ATS matches</p>
+                </div>
+                
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left text-xs min-w-[700px]">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="p-4 font-black uppercase tracking-wider">Candidate Name</th>
+                                <th class="p-4 font-black uppercase tracking-wider">Role Applied</th>
+                                <th class="p-4 font-black uppercase tracking-wider text-center">ATS Match Score</th>
+                                <th class="p-4 font-black uppercase tracking-wider">Stage Status</th>
+                                <th class="p-4 font-black uppercase tracking-wider text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Loaded dynamically via js -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Interview Scheduler -->
+        <section id="page-interview-scheduling" class="view-panel hidden space-y-6">
+            <div class="grid md:grid-cols-5 gap-8">
+                <!-- Left: Booking Form -->
+                <div class="md:col-span-3 glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-black font-display tracking-tight text-brand-600 dark:text-brand-400">Book Interview Panel</h2>
+                        <p class="text-xs text-slate-400 mt-1">Schedule date, times and panel assignments for candidates</p>
+                    </div>
+                    
+                    <form onsubmit="handleScheduleInterview(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Select Candidate</label>
+                            <select id="sch-candidate" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                                <option value="Alex Rivera">Alex Rivera</option>
+                                <option value="Marcus Vance">Marcus Vance</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Panel Lead</label>
+                            <input id="sch-lead" type="text" value="Sarah Jenkins" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Scheduled Date</label>
+                                <input id="sch-date" type="date" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Time Block</label>
+                                <input id="sch-time" type="time" class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-bold transition btn-glow">Book Interview Block</button>
+                    </form>
+                </div>
+
+                <!-- Right: List of Meetings -->
+                <div class="md:col-span-2 glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6">
+                    <div>
+                        <h3 class="text-xl font-black font-display tracking-tight">Scheduled Blocks</h3>
+                        <p class="text-xs text-slate-400 mt-1">Confirmed interview blocks</p>
+                    </div>
+                    
+                    <div id="scheduled-interviews-list" class="space-y-4">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Notifications -->
+        <section id="page-notifications" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6">
+                <div>
+                    <h2 class="text-2xl font-black font-display tracking-tight text-brand-600 dark:text-brand-400">System Alerts</h2>
+                    <p class="text-xs text-slate-400 mt-1">Real-time status updates and action flags</p>
+                </div>
+                
+                <div id="notifications-list" class="space-y-4">
+                    <!-- Loaded dynamically via js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Audit Log -->
+        <section id="page-audit-log" class="view-panel hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-8 border border-slate-200 dark:border-slate-800 space-y-6 overflow-hidden">
+                <div>
+                    <h2 class="text-2xl font-black font-display tracking-tight">System Audit Log</h2>
+                    <p class="text-xs text-slate-400 mt-1">Immutable system activity logs (last 20 logs)</p>
+                </div>
+                
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left text-xs min-w-[600px]">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                <th class="p-3 font-black uppercase tracking-wider">Timestamp</th>
+                                <th class="p-3 font-black uppercase tracking-wider">Actor</th>
+                                <th class="p-3 font-black uppercase tracking-wider">Action Description</th>
+                                <th class="p-3 font-black uppercase tracking-wider text-right">Result</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Loaded dynamically via js -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 mt-20 py-8 bg-white dark:bg-slate-900 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-black text-brand-600 dark:text-brand-400 font-display">TalentFlow</span>
+                <span>© 2026 Sandbox. All rights reserved.</span>
+            </div>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-slate-600 dark:hover:text-slate-200">API Documentation</a>
+                <a href="#" class="hover:text-slate-600 dark:hover:text-slate-200">Audit Compliance</a>
+                <a href="#" class="hover:text-slate-600 dark:hover:text-slate-200">Security Rubrics</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Page navigation handler -->
+    <script>
+        function showPage(pageId) {
+            // Hide all views
+            document.querySelectorAll('.view-panel').forEach(panel => panel.classList.add('hidden'));
+            
+            // Show targeted view
+            const panel = document.getElementById('page-' + pageId);
+            if (panel) {
+                panel.classList.remove('hidden');
+            }
+
+            // Sync active navigation pill classes
+            document.querySelectorAll('#main-navigation button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Map sub-views back to their navigation tabs for active state highlighting
+            let activeTabId = 'nav-btn-' + pageId;
+            if (pageId === 'job-details') activeTabId = 'nav-btn-jobs';
+            if (pageId === 'evaluation') activeTabId = 'nav-btn-hr-applicants';
+            
+            const activeTab = document.getElementById(activeTabId);
+            if (activeTab) {
+                activeTab.classList.add('active');
+            }
+
+            // Fire chart loader if moving to recruiter analytics
+            if (pageId === 'hr-dashboard' && typeof initHRFunnelChart === 'function') {
+                setTimeout(initHRFunnelChart, 50);
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-toggle-icon');
+            html.classList.toggle('dark');
+            document.body.classList.toggle('bg-slate-950');
+            document.body.classList.toggle('text-slate-100');
+            if (icon) {
+                icon.className = html.classList.contains('dark') ? 'fa-regular fa-sun' : 'fa-regular fa-moon';
+            }
+            
+            // Refresh chart in dark mode theme colors if visible
+            const hrPanel = document.getElementById('page-hr-dashboard');
+            if (hrPanel && !hrPanel.classList.contains('hidden') && typeof initHRFunnelChart === 'function') {
+                initHRFunnelChart();
+            }
+        }
+
+        function toggleAuthTab(type) {
+            const loginBtn = document.getElementById('auth-tab-btn-login');
+            const registerBtn = document.getElementById('auth-tab-btn-register');
+            const loginForm = document.getElementById('auth-login-form');
+            const registerForm = document.getElementById('auth-register-form');
+
+            if (type === 'login') {
+                loginBtn.className = 'flex-1 py-2 rounded-lg font-black text-xs bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm border border-slate-200/40 dark:border-slate-800';
+                registerBtn.className = 'flex-1 py-2 rounded-lg font-bold text-xs text-slate-500 dark:text-slate-400';
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+            } else {
+                registerBtn.className = 'flex-1 py-2 rounded-lg font-black text-xs bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm border border-slate-200/40 dark:border-slate-800';
+                loginBtn.className = 'flex-1 py-2 rounded-lg font-bold text-xs text-slate-500 dark:text-slate-400';
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        }
+
+        function checkPasswordStrength(val) {
+            const badge = document.getElementById('password-strength-badge');
+            if (!badge) return;
+            if (!val || val.length < 6) {
+                badge.textContent = 'Weak';
+                badge.className = 'text-[10px] font-bold text-red-500 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded';
+            } else if (val.length >= 8 && /[A-Z]/.test(val) && /[^A-Za-z0-9]/.test(val)) {
+                badge.textContent = 'Exceptional';
+                badge.className = 'text-[10px] font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded';
+            } else {
+                badge.textContent = 'Good';
+                badge.className = 'text-[10px] font-bold text-amber-500 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded';
+            }
+        }
+
+        function openNewVacancyForm() {
+            document.getElementById('new-vacancy-panel')?.classList.toggle('hidden');
+        }
+
+        // Close modal when clicking modal backdrop overlay
+        document.addEventListener('click', function (event) {
+            const modal = document.getElementById('apply-modal');
+            if (event.target === modal) {
+                closeModal('apply-modal');
+            }
+        });
+        
+        // Initialize default UI tab active states
+        toggleAuthTab('login');
+    </script>
+</body>
+</html>

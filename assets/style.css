@@ -1,0 +1,270 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --font-primary: 'Outfit', sans-serif;
+    --font-secondary: 'Plus Jakarta Sans', sans-serif;
+    
+    /* Light Mode Palette */
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --brand-50: #f5f3ff;
+    --brand-100: #ede9fe;
+    --brand-500: #6366f1;
+    --brand-600: #4f46e5;
+    --brand-700: #4338ca;
+    --border-color: rgba(226, 232, 240, 0.8);
+    --border-hover: rgba(196, 181, 253, 0.5);
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --text-inverse: #ffffff;
+    
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --card-shadow: 0 4px 20px -2px rgba(51, 65, 85, 0.05), 0 2px 8px -1px rgba(51, 65, 85, 0.03);
+    --hover-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.1), 0 8px 10px -6px rgba(99, 102, 241, 0.05);
+}
+
+.dark {
+    /* Dark Mode Palette */
+    --bg-primary: #09090b;
+    --bg-secondary: #121214;
+    --brand-50: #1e1b4b;
+    --brand-100: #2e2a72;
+    --brand-500: #818cf8;
+    --brand-600: #6366f1;
+    --brand-700: #4f46e5;
+    --border-color: rgba(39, 39, 42, 0.8);
+    --border-hover: rgba(99, 102, 241, 0.3);
+    --text-main: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --text-inverse: #09090b;
+    
+    --glass-bg: rgba(18, 18, 20, 0.6);
+    --glass-border: rgba(39, 39, 42, 0.4);
+    --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+    --hover-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.25), 0 8px 10px -6px rgba(99, 102, 241, 0.15);
+}
+
+* {
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+body {
+    font-family: var(--font-secondary);
+    background-color: var(--bg-primary);
+    color: var(--text-main);
+    overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-primary);
+}
+
+/* Glassmorphism Panel */
+.glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px) saturate(185%);
+    -webkit-backdrop-filter: blur(12px) saturate(185%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--card-shadow);
+}
+
+/* Dynamic Card Lift */
+.card-lift {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+}
+
+.card-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--hover-shadow);
+    border-color: var(--border-hover) !important;
+}
+
+/* Button Glow Effect */
+.btn-glow {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+}
+
+.btn-glow:hover {
+    box-shadow: 0 0 20px 2px rgba(99, 102, 241, 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-glow:active {
+    transform: translateY(1px);
+}
+
+/* View Transitions */
+.view-panel {
+    animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUpFade {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* Range Slider Styling */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--border-color);
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--brand-500);
+    cursor: pointer;
+    box-shadow: 0 0 8px 1px rgba(99, 102, 241, 0.3);
+    transition: transform 0.1s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    background: var(--brand-600);
+}
+
+/* Table Enhancements */
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+tr {
+    transition: background-color 0.2s ease;
+}
+
+tbody tr:hover {
+    background-color: rgba(99, 102, 241, 0.03);
+}
+
+.dark tbody tr:hover {
+    background-color: rgba(99, 102, 241, 0.05);
+}
+
+td, th {
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Custom Navigation Pill Indicator */
+.nav-pill {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-pill::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 3px;
+    background: var(--brand-500);
+    border-radius: 99px;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateX(-50%);
+}
+
+.nav-pill.active::after,
+.nav-pill:hover::after {
+    width: 60%;
+}
+
+.nav-pill.active {
+    color: var(--brand-500) !important;
+    background-color: var(--brand-50) !important;
+}
+
+.dark .nav-pill.active {
+    background-color: var(--brand-100) !important;
+}
+
+/* Toast Container Glass Overrides */
+#toast-container > div {
+    animation: toastIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Banner Animations */
+.hero-gradient {
+    background: linear-gradient(135deg, var(--brand-700) 0%, #1e1b4b 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-gradient::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, rgba(255,255,255,0) 70%);
+    filter: blur(40px);
+    pointer-events: none;
+}
+
+/* Badges styling */
+.badge-solid {
+    background-color: var(--brand-500);
+    color: var(--text-inverse);
+}
+
+/* Modal styles override */
+.modal-overlay {
+    backdrop-filter: blur(8px);
+    transition: opacity 0.3s ease;
+}
+
+/* Custom profile avatar badge */
+.avatar-ring {
+    outline: 3px solid var(--brand-500);
+    outline-offset: 2px;
+}
